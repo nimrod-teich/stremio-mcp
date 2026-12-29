@@ -1,0 +1,17 @@
+name: Feature request
+description: Something the server should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ask
+    attributes:
+      label: What you would ask your assistant
+      description: The request in your own words, as you would type it.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should happen
+    validations:
+      required: true

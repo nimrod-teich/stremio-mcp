@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-labelledby="bt">
+  <title id="bt">stremio-mcp: ask your assistant, Stremio downloads it</title>
+  <defs>
+    <linearGradient id="bbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1247"/>
+      <stop offset="0.55" stop-color="#0e1030"/>
+      <stop offset="1" stop-color="#071a2a"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a249a"/>
+      <stop offset="1" stop-color="#151a4d"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7bff"/>
+      <stop offset="1" stop-color="#35e0c2"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6b55ff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#6b55ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bbg)"/>
+  <circle cx="1010" cy="200" r="420" fill="url(#glow)"/>
+
+  <!-- mark -->
+  <g transform="translate(88 96) scale(0.5)">
+    <rect width="256" height="256" rx="56" fill="url(#mark)" stroke="#5a48d6" stroke-width="2"/>
+    <g stroke="#35e0c2" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M196 58 L150 104"/><path d="M214 122 L162 124"/><path d="M196 190 L150 146"/>
+    </g>
+    <g fill="#35e0c2"><circle cx="200" cy="54" r="13"/><circle cx="220" cy="122" r="13"/><circle cx="200" cy="194" r="13"/></g>
+    <path d="M70 70 Q70 54 84 62 L160 112 Q172 124 160 136 L84 186 Q70 194 70 178 Z" fill="#ffffff"/>
+    <path d="M58 214 H198" stroke="#8f7bff" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="88" y="330" font-size="84" font-weight="800" fill="#ffffff" letter-spacing="-2">stremio-mcp</text>
+    <text x="90" y="392" font-size="31" font-weight="500" fill="#c9c3f5">Ask your assistant. Stremio downloads it.</text>
+    <text x="90" y="470" font-size="22" fill="#8d89b8">Model Context Protocol server for desktop Stremio</text>
+    <g font-size="19" font-weight="600">
+      <rect x="88" y="508" width="150" height="40" rx="20" fill="#221a5c" stroke="#4d3fc0"/>
+      <text x="163" y="534" text-anchor="middle" fill="#d9d2ff">most peers</text>
+      <rect x="252" y="508" width="150" height="40" rx="20" fill="#221a5c" stroke="#4d3fc0"/>
+      <text x="327" y="534" text-anchor="middle" fill="#d9d2ff">resumable</text>
+      <rect x="416" y="508" width="160" height="40" rx="20" fill="#0f2f3a" stroke="#1f8f80"/>
+      <text x="496" y="534" text-anchor="middle" fill="#8ff0df">no guessing</text>
+    </g>
+  </g>
+
+  <!-- conversation card -->
+  <g transform="translate(700 118)">
+    <rect width="500" height="404" rx="22" fill="#0b0d26" stroke="#2c2a66" stroke-width="2"/>
+    <circle cx="30" cy="30" r="7" fill="#ff5f57"/><circle cx="54" cy="30" r="7" fill="#febc2e"/><circle cx="78" cy="30" r="7" fill="#28c840"/>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18">
+      <text x="30" y="92" fill="#8f7bff">you</text>
+      <text x="30" y="122" fill="#f2f0ff">download His Girl Friday</text>
+      <text x="30" y="148" fill="#f2f0ff">with the most peers</text>
+
+      <text x="30" y="200" fill="#35e0c2">stremio_download</text>
+      <text x="30" y="232" fill="#b9b6dd">His Girl Friday (1940)</text>
+      <text x="30" y="260" fill="#b9b6dd">1080p   1.1 GB</text>
+      <g transform="translate(248 244)" fill="#35e0c2">
+        <circle cx="8" cy="5" r="5"/><path d="M0 20 Q0 11 8 11 Q16 11 16 20 Z"/>
+      </g>
+      <text x="274" y="260" fill="#35e0c2" font-weight="700">340 peers</text>
+
+      <rect x="30" y="296" width="440" height="14" rx="7" fill="#1c1b45"/>
+      <rect x="30" y="296" width="361" height="14" rx="7" fill="url(#bar)"/>
+      <text x="30" y="346" fill="#f2f0ff">82%</text>
+      <text x="100" y="346" fill="#8d89b8">2.9 MiB/s   12 s left</text>
+      <text x="30" y="378" fill="#8d89b8">~/Downloads/Stremio/His.Girl.Friday.mkv</text>
+    </g>
+  </g>
+</svg>

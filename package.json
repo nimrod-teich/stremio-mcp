@@ -1,0 +1,65 @@
+{
+  "name": "@nimrod-teich/stremio-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for desktop Stremio: search titles, rank torrent streams by peers, and download through Stremio's own streaming server.",
+  "license": "MIT",
+  "author": "Nimrod Teich",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nimrod-teich/stremio-mcp.git"
+  },
+  "homepage": "https://github.com/nimrod-teich/stremio-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/nimrod-teich/stremio-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "stremio",
+    "torrent",
+    "streaming",
+    "claude",
+    "ai"
+  ],
+  "bin": {
+    "stremio-mcp": "dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "assets/logo.svg"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "dev": "tsx src/main.ts",
+    "start": "node dist/main.js",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "smoke": "tsx scripts/smoke.ts",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
