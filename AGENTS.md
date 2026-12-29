@@ -20,10 +20,14 @@ Run `npm run smoke` as well when you change `src/streaming-server.ts`,
 ## Rules
 
 - No URL, token or account key in a tool result, an error message or a log.
-  Addon URLs carry tokens in their path. `tests/tools.test.ts` holds the check.
+  Addon URLs carry tokens in their path. `tests/tools.test.ts` and
+  `tests/library.test.ts` hold the checks.
 - Never guess for the user. An ambiguous title or a missing peer count is a
   question, not a default.
 - Write files only inside the download folder, under a sanitized base name.
+- Only read the Stremio account. No tool writes to it.
+- A count that cannot be established is reported as unknown (null), never as
+  zero.
 - Send the streaming server only what the Stremio clients send. Never call
   `/remove` or `/removeAll`: the user may be watching that torrent.
 - Tests use the fakes in `tests/helpers/fakes.ts`. No outside network.
@@ -34,5 +38,6 @@ Run `npm run smoke` as well when you change `src/streaming-server.ts`,
 
 ## Layout
 
-`src/tools.ts` is the MCP surface. Everything it calls is plain functions that
-take the config and an optional `fetch`, so a test can point them at a fake.
+`src/tools.ts` and `src/library-tools.ts` are the MCP surface. Everything they
+call is plain functions that take the config and an optional `fetch`, so a test
+can point them at a fake.

@@ -9,7 +9,9 @@ import { cancelDownload, type SpawnWorker, startDownload, viewJob } from "./down
 import { ACTIVE_STATES, effectiveState, isJobId, type JobStore } from "./downloads/store.js";
 import { describeError, StremioMcpError } from "./errors.js";
 import { type FetchLike, safeOrigin } from "./http.js";
+import { registerLibraryTools } from "./library-tools.js";
 import { detailLink, type OpenLink } from "./open.js";
+import { fail, ok, withoutLinks } from "./results.js";
 import { StreamingServer } from "./streaming-server.js";
 import { filterStreams, rankByPeers, type TorrentStream } from "./streams.js";
 
@@ -19,6 +21,8 @@ export interface ToolDeps {
   fetchImpl?: FetchLike;
   spawnWorker?: SpawnWorker;
   openLink: OpenLink;
+  /** The clock; tests set it. */
+  now?: () => number;
 }
 
 const contentType = z
@@ -89,31 +93,8 @@ const jobSchema = z.object({
 
 const failedAddonSchema = z.object({ addon: z.string(), reason: z.string() });
 
-type Structured = Record<string, unknown>;
-
-function ok<T extends Structured>(structured: T) {
-  return {
-    content: [{ type: "text" as const, text: JSON.stringify(structured, null, 2) }],
-    structuredContent: structured,
-  };
-}
-
-function fail(error: unknown) {
-  const described = describeError(error);
-  const text = described.hint ? `${described.message}. ${described.hint}` : described.message;
-  return {
-    content: [{ type: "text" as const, text: `Error (${described.code}): ${text}` }],
-    isError: true as const,
-  };
-}
-
 function viewTitle(title: Title) {
   return { imdb_id: title.id, name: title.name, type: title.type, year: title.year };
-}
-
-/** Addon text can quote links; a link can carry a token, so none is passed on. */
-function withoutLinks(text: string | null): string | null {
-  return text === null ? null : text.replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[link]");
 }
 
 function viewStreams(streams: TorrentStream[]) {
@@ -499,7 +480,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     {
       title: "Stremio status",
       description:
-        "Check the setup: whether Stremio's streaming server answers and its version, how many torrents it runs, which stream addons are configured (names only), the download directory and its free space, and how many downloads are active. Call it first when another tool fails.",
+        "Check the setup: whether Stremio's streaming server answers and its version, how many torrents it runs, which stream addons are configured (names only), whether an account key is set, the download directory and its free space, and how many downloads are active. Call it first when another tool fails.",
       inputSchema: z.object({}),
       outputSchema: z.object({
         streaming_server: z.object({
@@ -514,6 +495,11 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
           configured: z.boolean(),
           names: z.array(z.string()),
           error: z.string().nullable(),
+        }),
+        account: z.object({
+          key_configured: z
+            .boolean()
+            .describe("Whether STREMIO_AUTH_KEY is set; the library tools need it."),
         }),
         downloads: z.object({
           directory: z.string(),
@@ -581,6 +567,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
       return ok({
         streaming_server: streaming,
         addons,
+        account: { key_configured: config.authKey !== undefined },
         downloads: {
           directory: config.downloadDir,
           free_bytes: freeBytes,
@@ -616,4 +603,6 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
       }
     },
   );
+
+  registerLibraryTools(server, deps);
 }

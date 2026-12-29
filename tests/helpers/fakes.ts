@@ -157,6 +157,12 @@ export interface FakeWebOptions {
   manifest?: unknown;
   /** Answer the addon's stream route with this status instead. */
   streamStatus?: number;
+  /** The account's library rows, as the account API returns them. */
+  library?: unknown[];
+  /** Series with their whole episode list, by id, as the catalog's meta route returns them. */
+  series?: Record<string, { name: string; status?: string; videos: unknown[] }>;
+  /** Catalog pages by route, such as `movie/top` or `movie/top/genre=Comedy&skip=50`. */
+  pages?: Record<string, unknown[]>;
 }
 
 export interface FakeWeb extends FakeServer {
@@ -165,12 +171,18 @@ export interface FakeWeb extends FakeServer {
   /** The secret token; it must never show up in a tool result. */
   token: string;
   requests: string[];
+  /** Every body a library request carried, in order. */
+  libraryBodies: unknown[];
+  /** How many series each episode-feed request asked about, in order. */
+  feedSizes: number[];
 }
 
 /** A stand-in for the Cinemeta catalog, the account API and one stream addon. */
 export async function fakeWeb(options: FakeWebOptions = {}): Promise<FakeWeb> {
   const token = "secret-config-token-1a2b3c";
   const requests: string[] = [];
+  const libraryBodies: unknown[] = [];
+  const feedSizes: number[] = [];
   const server = await listen((request, response, body) => {
     const url = new URL(request.url ?? "/", "http://fake");
     const pathname = decodeURIComponent(url.pathname);
@@ -182,10 +194,48 @@ export async function fakeWeb(options: FakeWebOptions = {}): Promise<FakeWeb> {
     }
     const meta = /^\/meta\/(movie|series)\/(tt\d+)\.json$/.exec(pathname);
     if (meta?.[2]) {
+      const series = meta[1] === "series" ? options.series?.[meta[2]] : undefined;
+      if (series) return json(response, { meta: { id: meta[2], ...series } });
       const known = Object.values(options.catalog ?? {})
         .flat()
         .find((entry) => entry.id === meta[2]);
-      return json(response, known ? { meta: known } : {});
+      // The real catalog answers an id it does not know with HTTP 404.
+      return known ? json(response, { meta: known }) : json(response, {}, 404);
+    }
+    const feed = /^\/catalog\/series\/(last-videos|calendar-videos)\/\w+=(.*)\.json$/.exec(
+      pathname,
+    );
+    if (feed?.[1]) {
+      const ids = (feed[2] ?? "").split(",").filter(Boolean);
+      feedSizes.push(ids.length);
+      const released = (video: unknown) => String((video as { released?: string }).released ?? "");
+      return json(response, {
+        metasDetailed: ids.map((id) => {
+          const series = options.series?.[id];
+          if (!series) return null;
+          const videos = [...series.videos].sort((a, b) => released(a).localeCompare(released(b)));
+          // The newest-episodes feed carries 20 a series; the calendar, the ones it has.
+          return {
+            id,
+            name: series.name,
+            videos: feed[1] === "last-videos" ? videos.slice(-20) : videos,
+          };
+        }),
+      });
+    }
+    const page = /^\/catalog\/((?:movie|series)\/(?:top|year|imdbRating)(?:\/.+)?)\.json$/.exec(
+      pathname,
+    );
+    if (page?.[1] && !page[1].includes("search=")) {
+      return json(response, { metas: options.pages?.[page[1]] ?? [] });
+    }
+    if (pathname === "/api/datastoreGet") {
+      const request = JSON.parse(body) as { authKey?: string };
+      libraryBodies.push({ ...request, authKey: undefined });
+      if (request.authKey !== "good-key") {
+        return json(response, { error: { code: 1, message: "Session does not exist" } });
+      }
+      return json(response, { result: options.library ?? [] });
     }
     if (pathname === "/api/addonCollectionGet") {
       const { authKey } = JSON.parse(body) as { authKey?: string };
@@ -211,7 +261,14 @@ export async function fakeWeb(options: FakeWebOptions = {}): Promise<FakeWeb> {
     }
     return json(response, {}, 404);
   });
-  return { ...server, addonUrl: `${server.url}/${token}`, token, requests };
+  return {
+    ...server,
+    addonUrl: `${server.url}/${token}`,
+    token,
+    requests,
+    libraryBodies,
+    feedSizes,
+  };
 }
 
 export const defaultManifest = {

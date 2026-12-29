@@ -16,6 +16,8 @@ export type ErrorCode =
 export class StremioMcpError extends Error {
   readonly code: ErrorCode;
   readonly hint: string | undefined;
+  /** The HTTP status another server refused with, when that is the reason. */
+  httpStatus: number | undefined;
 
   constructor(code: ErrorCode, message: string, hint?: string) {
     super(message);

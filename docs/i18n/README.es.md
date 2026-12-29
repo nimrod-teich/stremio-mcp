@@ -25,6 +25,12 @@ El asistente identifica el título, pide a tus addons todos los streams, elige e
 que tiene más pares declarados, inicia la descarga e informa del progreso hasta
 que el archivo está en tu carpeta de descargas.
 
+> "¿Qué tengo a medias, y hay episodios nuevos de lo que sigo?"
+
+El asistente lee tu biblioteca de Stremio: los títulos con un punto desde el que
+continuar, cada uno con su posición, y los episodios publicados desde la última
+vez que viste cada serie.
+
 El documento en inglés es la fuente. Si hay diferencias, vale
 [la versión en inglés](../../README.md).
 
@@ -41,6 +47,10 @@ El documento en inglés es la fuente. Si hay diferencias, vale
   descarga interrumpida continúa desde su archivo parcial al pedirla de nuevo.
 - **No adivina.** Dos películas con el mismo nombre, o streams sin número de
   pares, vuelven como una pregunta y no como una elección silenciosa.
+- **Conoce tu biblioteca.** Con la clave de tu cuenta lee, y nunca cambia, lo
+  que guarda la cuenta: estado y progreso de cada título, episodios vistos y
+  pendientes de cada serie, episodios nuevos y próximos, y totales de tiempo
+  visto.
 - **Guarda los secretos.** Las URL de los addons llevan tokens de
   configuración. Ninguna URL, token ni clave de cuenta aparece en el resultado
   de una herramienta ni en un mensaje de error.
@@ -94,18 +104,19 @@ llama a `stremio_status` y te dice qué falta.
 
 ## Configuración
 
-Todo se lee de variables de entorno. Todas son opcionales salvo una fuente de
-streams: `STREMIO_ADDONS`, `STREMIO_AUTH_KEY` o ambas.
+Todo se lee de variables de entorno y todas son opcionales. Una descarga por
+nombre necesita una fuente de streams: `STREMIO_ADDONS`, `STREMIO_AUTH_KEY` o
+ambas. Las herramientas de la biblioteca necesitan `STREMIO_AUTH_KEY`.
 
-| Variable                         | Valor por defecto                | Qué define                                                                                |
-| -------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `STREMIO_ADDONS`                 | ninguno                          | URL de manifest de los addons, separadas por comas o saltos de línea. No requiere cuenta. |
-| `STREMIO_AUTH_KEY`               | ninguno                          | La clave de tu cuenta de Stremio. Se usan los addons instalados en la cuenta.             |
-| `STREMIO_SERVER_URL`             | `http://127.0.0.1:11470`         | Dónde escucha el servidor de streaming de Stremio.                                        |
-| `STREMIO_MCP_DOWNLOAD_DIR`       | `~/Downloads/Stremio`            | Dónde se guardan los archivos terminados.                                                 |
-| `STREMIO_MCP_STATE_DIR`          | la carpeta de estado del sistema | Archivos de tareas de descarga y registros.                                               |
-| `STREMIO_MCP_STALL_TIMEOUT_MS`   | `600000`                         | Una descarga sin bytes nuevos durante este tiempo falla y conserva su archivo parcial.    |
-| `STREMIO_MCP_REQUEST_TIMEOUT_MS` | `15000`                          | Tiempo límite de las peticiones al catálogo, a los addons y al servidor.                  |
+| Variable                         | Valor por defecto                | Qué define                                                                                                                                 |
+| -------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `STREMIO_ADDONS`                 | ninguno                          | URL de manifest de los addons, separadas por comas o saltos de línea. No requiere cuenta.                                                  |
+| `STREMIO_AUTH_KEY`               | ninguno                          | La clave de tu cuenta de Stremio. Las herramientas de la biblioteca leen la cuenta con ella, y se usan los addons instalados en la cuenta. |
+| `STREMIO_SERVER_URL`             | `http://127.0.0.1:11470`         | Dónde escucha el servidor de streaming de Stremio.                                                                                         |
+| `STREMIO_MCP_DOWNLOAD_DIR`       | `~/Downloads/Stremio`            | Dónde se guardan los archivos terminados.                                                                                                  |
+| `STREMIO_MCP_STATE_DIR`          | la carpeta de estado del sistema | Archivos de tareas de descarga y registros.                                                                                                |
+| `STREMIO_MCP_STALL_TIMEOUT_MS`   | `600000`                         | Una descarga sin bytes nuevos durante este tiempo falla y conserva su archivo parcial.                                                     |
+| `STREMIO_MCP_REQUEST_TIMEOUT_MS` | `15000`                          | Tiempo límite de las peticiones al catálogo, a los addons y al servidor.                                                                   |
 
 **Cómo encontrar la clave de tu cuenta.** Inicia sesión en
 [web.stremio.com](https://web.stremio.com), abre la consola del navegador y
@@ -115,8 +126,9 @@ ejecuta:
 JSON.parse(localStorage.getItem("profile")).auth.key;
 ```
 
-Trata la clave como una contraseña. Usa `STREMIO_ADDONS` cuando puedas: así el
-servidor no guarda ninguna credencial de la cuenta.
+Trata la clave como una contraseña. Las herramientas de la biblioteca la
+necesitan. Solo para descargar basta `STREMIO_ADDONS`, y así el servidor no
+guarda ninguna credencial de la cuenta.
 
 ## Herramientas
 
@@ -129,6 +141,25 @@ servidor no guarda ninguna credencial de la cuenta.
 | `stremio_cancel_download` | Detiene una descarga; puede borrar su archivo parcial.                       | Detiene una descarga              |
 | `stremio_status`          | Comprueba Stremio, los addons y la carpeta de descargas.                     | No                                |
 | `stremio_open`            | Abre la página de un título en la aplicación de Stremio.                     | Cambia la página de la aplicación |
+
+### Tu biblioteca
+
+| Herramienta                 | Qué responde                                                                                                                                     | ¿Necesita la clave de la cuenta?    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `stremio_library`           | Lo que guarda la cuenta y lo que se vio: estado, progreso, episodio actual, veces y tiempo visto, última vez, fecha de alta.                     | Sí                                  |
+| `stremio_continue_watching` | Los títulos con un punto desde el que continuar, con la regla de la fila "Continue Watching" de la aplicación.                                   | Sí                                  |
+| `stremio_series_progress`   | Una serie, episodio por episodio: publicados, vistos y pendientes por temporada, el episodio a medias, el siguiente sin ver, el próximo estreno. | Sí                                  |
+| `stremio_new_episodes`      | Episodios publicados desde la última vez que se vio cada serie de la biblioteca.                                                                 | Sí                                  |
+| `stremio_upcoming_episodes` | El calendario de estrenos de las series de la biblioteca.                                                                                        | Sí                                  |
+| `stremio_watch_stats`       | Totales: títulos por tipo y estado, tiempo visto, los títulos con más tiempo, títulos por mes.                                                   | Sí                                  |
+| `stremio_discover`          | Recorre el catálogo Cinemeta: populares, novedades de un año, destacados, por género.                                                            | No; con ella marca lo que ya tienes |
+
+Las herramientas de la biblioteca solo leen: ninguna añade un título, lo marca
+como visto ni cambia la cuenta. Stremio guarda un estado por título, no un
+registro de reproducciones: el tiempo visto es un total por título, y
+`last_watched` es solo la última vez. Cuando las marcas de episodios vistos no
+encajan con la lista de episodios del catálogo, los recuentos se dan como
+desconocidos, nunca como cero.
 
 ## Qué significa "más peers"
 

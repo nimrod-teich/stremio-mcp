@@ -24,7 +24,9 @@
 A [Model Context Protocol](https://modelcontextprotocol.io) server for the
 [Stremio](https://www.stremio.com) desktop app. It lets an assistant such as
 Claude find a title, rank its torrent streams by peers, and download the best
-one to disk through Stremio's own streaming server.
+one to disk through Stremio's own streaming server. It also answers questions
+about your Stremio account: what you watched, where you stopped, which episodes
+are left and what is new.
 
 > "Download His Girl Friday with the most peers."
 
@@ -36,6 +38,12 @@ until the file is in your downloads folder.
 
 Stremio's catalog lists several films with exactly that name, so the assistant
 asks which one you mean before anything starts.
+
+> "What am I in the middle of, and is there a new episode of anything I follow?"
+
+The assistant reads your Stremio library: the titles with a point to resume
+from, each with its position, and the episodes released since you last watched
+each series.
 
 ## What it does
 
@@ -49,6 +57,9 @@ asks which one you mean before anything starts.
   interrupted download continues from its partial file when asked again.
 - **Never guesses.** Two films with the same name, or streams with no peer
   counts, come back as a question instead of a silent choice.
+- **Knows your library.** With your account key it reads, and never changes,
+  what the account holds: status and progress per title, episodes watched and
+  left per series, new and upcoming episodes, and watch-time totals.
 - **Keeps secrets in.** Addon URLs carry configuration tokens. No URL, token or
   account key appears in a tool result or an error message.
 
@@ -58,8 +69,9 @@ asks which one you mean before anything starts.
   [Stremio Service](https://github.com/Stremio/stremio-service)) running on the
   same machine. Its streaming server listens on `http://127.0.0.1:11470`.
 - [Node.js](https://nodejs.org) 24 or later.
-- At least one stream addon: either its manifest URL, or the key of a Stremio
-  account that has addons installed.
+- For downloads, at least one stream addon: either its manifest URL, or the key
+  of a Stremio account that has addons installed.
+- For the library tools, the key of your Stremio account.
 
 ## Quick start
 
@@ -113,18 +125,19 @@ Restart the client, then ask: _"Is Stremio set up?"_ The assistant calls
 
 ## Configuration
 
-Everything is read from environment variables. All are optional except a
-stream source: set `STREMIO_ADDONS`, `STREMIO_AUTH_KEY`, or both.
+Everything is read from environment variables, and all are optional. A
+download by name needs a stream source: `STREMIO_ADDONS`, `STREMIO_AUTH_KEY`, or
+both. The library tools need `STREMIO_AUTH_KEY`.
 
-| Variable                         | Default                     | What it sets                                                                 |
-| -------------------------------- | --------------------------- | ---------------------------------------------------------------------------- |
-| `STREMIO_ADDONS`                 | none                        | Addon manifest URLs, separated by commas or new lines. Needs no account.     |
-| `STREMIO_AUTH_KEY`               | none                        | Your Stremio account key. The addons installed on the account are used.      |
-| `STREMIO_SERVER_URL`             | `http://127.0.0.1:11470`    | Where Stremio's streaming server listens.                                    |
-| `STREMIO_MCP_DOWNLOAD_DIR`       | `~/Downloads/Stremio`       | Where finished files are written.                                            |
-| `STREMIO_MCP_STATE_DIR`          | the platform's state folder | Download job files and logs.                                                 |
-| `STREMIO_MCP_STALL_TIMEOUT_MS`   | `600000`                    | A download with no new bytes for this long fails and keeps its partial file. |
-| `STREMIO_MCP_REQUEST_TIMEOUT_MS` | `15000`                     | Timeout for catalog, addon and control requests.                             |
+| Variable                         | Default                     | What it sets                                                                                                       |
+| -------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `STREMIO_ADDONS`                 | none                        | Addon manifest URLs, separated by commas or new lines. Needs no account.                                           |
+| `STREMIO_AUTH_KEY`               | none                        | Your Stremio account key. The library tools read the account with it, and the account's installed addons are used. |
+| `STREMIO_SERVER_URL`             | `http://127.0.0.1:11470`    | Where Stremio's streaming server listens.                                                                          |
+| `STREMIO_MCP_DOWNLOAD_DIR`       | `~/Downloads/Stremio`       | Where finished files are written.                                                                                  |
+| `STREMIO_MCP_STATE_DIR`          | the platform's state folder | Download job files and logs.                                                                                       |
+| `STREMIO_MCP_STALL_TIMEOUT_MS`   | `600000`                    | A download with no new bytes for this long fails and keeps its partial file.                                       |
+| `STREMIO_MCP_REQUEST_TIMEOUT_MS` | `15000`                     | Timeout for catalog, addon and control requests.                                                                   |
 
 **Finding your account key.** Sign in at [web.stremio.com](https://web.stremio.com),
 open the browser console and run:
@@ -133,10 +146,13 @@ open the browser console and run:
 JSON.parse(localStorage.getItem("profile")).auth.key;
 ```
 
-Treat the key like a password. Prefer `STREMIO_ADDONS` when you can: the server
-then holds no account credential at all.
+Treat the key like a password. The library tools need it. For downloads alone,
+`STREMIO_ADDONS` is enough, and the server then holds no account credential at
+all.
 
 ## Tools
+
+### Finding and downloading
 
 | Tool                      | What it does                                                  | Changes anything?      |
 | ------------------------- | ------------------------------------------------------------- | ---------------------- |
@@ -148,8 +164,54 @@ then holds no account credential at all.
 | `stremio_status`          | Checks Stremio, the addons and the download folder.           | No                     |
 | `stremio_open`            | Opens a title's page in the Stremio app.                      | Changes the app's page |
 
+### Your library
+
+| Tool                        | What it answers                                                                                                                             | Needs the account key          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `stremio_library`           | What the account keeps and what was watched: status, progress, current episode, times watched, time watched, last watched, date added.      | Yes                            |
+| `stremio_continue_watching` | The titles with a point to resume from, by the rule of the app's Continue Watching row.                                                     | Yes                            |
+| `stremio_series_progress`   | One series, episode by episode: released, watched and left per season, the episode being resumed, the next unwatched one, the next release. | Yes                            |
+| `stremio_new_episodes`      | Episodes released since each library series was last watched.                                                                               | Yes                            |
+| `stremio_upcoming_episodes` | The release calendar of the library's series.                                                                                               | Yes                            |
+| `stremio_watch_stats`       | Totals: titles by type and status, time watched, the titles with the most time, titles last watched per month.                              | Yes                            |
+| `stremio_discover`          | Browses the Cinemeta catalog: popular, new of a year, featured, by genre.                                                                   | No; with it, titles are marked |
+
+The library tools only read. No tool adds a title, marks one watched or changes
+the account in any other way. `stremio_library` filters by status, type, name,
+last-watched date and date added, and sorts by last watched, date added, time
+watched or name.
+
 Every tool declares its input and output schema and its MCP behavior hints, so
 a client can tell the read-only tools from the ones that act.
+
+### What a status means
+
+| Status        | Meaning                                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `in_progress` | There is a point to resume from, or the next episode is queued.                                                                                    |
+| `watched`     | A movie finished at least once. A series with episodes watched and nothing left to resume; `stremio_series_progress` says whether episodes remain. |
+| `stopped`     | Played for a while, never finished, and the resume point was cleared.                                                                              |
+| `not_started` | No playback recorded.                                                                                                                              |
+
+### What the library tools can and cannot tell
+
+- **One state per title, not a log of plays.** Stremio records where each title
+  stands now. "What did I watch last Tuesday" has no exact answer; "what did I
+  last watch since Tuesday" does. Time watched is a lifetime total per title.
+- **`last_watched` is the latest time only.** It also moves when a title is
+  marked watched by hand or a new-episode notification is dismissed. A title
+  with no playback recorded has none.
+- **`added` is when the account first held the title:** when it was added to
+  the library, or first played if that came earlier.
+- **Watched episodes are read as Stremio numbers them.** When the flags cannot
+  be lined up with the catalog's episode list, the counts are reported as
+  unknown, never as zero.
+- **New episodes compare dates.** An episode is new when it came out after the
+  series was last watched, the rule behind Stremio's own notifications. The
+  catalog's feed holds the 20 newest episodes of a series.
+- **Episode lists come from Cinemeta.** A title from another catalog, whose id
+  is not an IMDb id, has its watch state but no episode list.
+- **Times are UTC.** The assistant converts them.
 
 ### How `stremio_download` answers
 
@@ -186,6 +248,7 @@ flowchart LR
   A["MCP client<br/>Claude, Cursor, ..."] -- stdio --> B["stremio-mcp"]
   B -- search --> C["Cinemeta catalog"]
   B -- streams --> D["Your stream addons"]
+  B -- "library, read only" --> E["Stremio account API"]
   B -- spawns --> W["Download worker"]
   W -- "create engine, read file bytes" --> S["Stremio streaming server<br/>127.0.0.1:11470"]
   S -- BitTorrent --> P(("Peers"))
@@ -203,7 +266,7 @@ flowchart LR
 The server speaks only to Stremio's documented surfaces: the streaming server's
 HTTP API ([enginefs](https://github.com/Stremio/enginefs)), the
 [addon protocol](https://github.com/Stremio/stremio-addon-sdk), the account API
-for the addon list, and the `stremio:///` links
+for the addon list and the library, and the `stremio:///` links
 [stremio-core](https://github.com/Stremio/stremio-core) defines.
 
 ## Good to know
@@ -217,12 +280,19 @@ for the addon list, and the `stremio:///` links
   left alone; the download takes the name with the torrent's short hash in it.
 - **`stremio_open` is not exercised by the live checks in this repository**; its
   links and platform commands are unit-tested only.
+- **The library tools are tested with made-up accounts.** Their reading of the
+  per-episode watched flags is checked against strings produced by Stremio's
+  own code, and their catalog requests against the real Cinemeta catalog. No
+  check in this repository reads a real account.
 
 ## Security and privacy
 
 - No telemetry. The server contacts the Cinemeta catalog, your addons, the
   Stremio account API (only when `STREMIO_AUTH_KEY` is set) and your local
   streaming server.
+- The library tools only read the account. The ids of the series in your
+  library are sent to the Cinemeta catalog to ask for their episodes, as the
+  Stremio app does.
 - File names come from torrent metadata and are reduced to a safe base name.
   Files are written only inside the download folder.
 - Job files and logs are created readable by your user only.

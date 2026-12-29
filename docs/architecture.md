@@ -6,9 +6,13 @@
 | ------------------------------ | ------------------------------------------------------------------------------- |
 | `src/main.ts`                  | The entry point: the stdio server, the `worker` command, `--version`, `--help`. |
 | `src/server.ts`                | The MCP server: its name, version and instructions.                             |
-| `src/tools.ts`                 | The seven tools: schemas, behavior hints and handlers.                          |
+| `src/tools.ts`                 | The search, stream, download, status and open tools: schemas, hints, handlers.  |
+| `src/library-tools.ts`         | The library tools: schemas, hints, handlers.                                    |
+| `src/library.ts`               | The account's library rows and the rules that read a status from one.           |
+| `src/watched.ts`               | Stremio's watched field: which episodes of a title are marked watched.          |
+| `src/results.ts`               | The shape of a tool answer; links stripped from third-party text.               |
 | `src/config.ts`                | Configuration from environment variables.                                       |
-| `src/cinemeta.ts`              | Title search and the rule that picks one title from a name.                     |
+| `src/cinemeta.ts`              | Title search, the rule that picks one title from a name, episode lists, feeds.  |
 | `src/addons.ts`                | The addon list (URLs or the account) and stream lookups.                        |
 | `src/streams.ts`               | Reading peers, size and quality from stream text; ranking.                      |
 | `src/streaming-server.ts`      | The client for Stremio's streaming server.                                      |
@@ -39,6 +43,89 @@ sequenceDiagram
   S-->>C: percent, speed, peers
   W->>W: rename the .part file to its final name
 ```
+
+## The library tools
+
+All of them read; none writes to the account.
+
+| Tool                        | Reads from the account API         | Reads from Cinemeta                            |
+| --------------------------- | ---------------------------------- | ---------------------------------------------- |
+| `stremio_library`           | every library row                  | nothing                                        |
+| `stremio_continue_watching` | every library row                  | nothing                                        |
+| `stremio_series_progress`   | every library row                  | the series' whole episode list                 |
+| `stremio_new_episodes`      | every library row                  | the newest-episodes feed, 100 series a request |
+| `stremio_upcoming_episodes` | every library row                  | the calendar feed, 100 series a request        |
+| `stremio_watch_stats`       | every library row                  | nothing                                        |
+| `stremio_discover`          | every library row, if a key is set | one catalog page                               |
+
+The account API is asked once a call: `POST /api/datastoreGet` with the
+collection `libraryItem` and `all: true`, the request the Stremio clients send.
+
+### A library row
+
+Stremio keeps one row a title. The fields the tools read:
+
+| Field                      | Meaning                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `removed`, `temp`          | Both false: the title is in the library. Both true: it was only played.                           |
+| `state.timeOffset`         | Where playback stopped, in ms. `1` means the next episode is queued.                              |
+| `state.duration`           | Length of the video named by `state.video_id`, in ms.                                             |
+| `state.overallTimeWatched` | Playback time across the whole title, in ms.                                                      |
+| `state.timesWatched`       | Finished plays: of the movie, or of episodes.                                                     |
+| `state.lastWatched`        | The latest playback, mark-as-watched or dismissed notification; also set when the row is created. |
+| `_ctime`                   | When the row was created: the title was added, or first played.                                   |
+| `behaviorHints.isLive`     | A live channel, as is any row of type `tv`.                                                       |
+| `state.video_id`           | The video last played or queued.                                                                  |
+| `state.watched`            | The watched field: which episodes are marked watched.                                             |
+| `state.noNotif`            | New-episode notifications are off for the title.                                                  |
+
+A row without an id, a type or a change time is skipped, as Stremio skips it.
+
+Stremio stamps `state.lastWatched` when it creates a row, so a title that was
+added and never played carries its creation time there. The tools report a
+last-watched time only for a row with playback recorded. `stremio_new_episodes`
+reads the stored value, as Stremio's notifications do: a never-played series
+counts episodes from the time it was added.
+
+### From a row to a status
+
+| Status        | Rule, first match wins                             |
+| ------------- | -------------------------------------------------- |
+| `in_progress` | `timeOffset` is above 0                            |
+| `watched`     | `timesWatched` is above 0, or an episode is marked |
+| `stopped`     | `overallTimeWatched` is above 0                    |
+| `not_started` | none of the above                                  |
+
+### The watched field
+
+`{anchor video id}:{anchor length}:{base64 of zlib-packed bits}`. Bit N is
+episode N of the title's episode list, lowest bit of a byte first. The list is
+numbered by season with specials first, then episode, then release time, which
+is not the order episodes are shown in. The anchor names one episode and the
+position it had when the field was written; when the catalog's list has
+changed since, the bits are shifted by the difference. A field whose anchor is
+not in the list cannot be placed: the tools then report the counts as unknown.
+
+`tests/watched.test.ts` holds strings and their flags as printed by the
+`stremio-watched-bitfield` crate of stremio-core, for unchanged, extended and
+shortened lists.
+
+### Which episodes are new
+
+| Tool                        | Series asked about                                | Episodes kept                                  |
+| --------------------------- | ------------------------------------------------- | ---------------------------------------------- |
+| `stremio_new_episodes`      | type `series`, in the library, IMDb id, not muted | released after `lastWatched` and not after now |
+| `stremio_upcoming_episodes` | type `series`, in the library, IMDb id            | released after now, within the days asked      |
+
+Both ask about the 300 most recently changed series at most and report how many
+series they left out, by reason. Neither follows a live channel.
+
+### Catalog pages
+
+Cinemeta answers a catalog 50 entries a page, and a page can leave entries out.
+A skip that is not a multiple of 50 shifts its answer by the entries left out,
+so `stremio_discover` asks for the whole page a skip falls in and cuts inside
+it. Its `next_skip` continues the list without a repeat.
 
 ## Download jobs
 

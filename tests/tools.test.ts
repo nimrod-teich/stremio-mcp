@@ -111,18 +111,25 @@ async function harness(
 }
 
 describe("the tool list", () => {
-  it("offers seven tools, each with a title, a description and its hints", async () => {
+  it("offers fourteen tools, each with a title, a description and its hints", async () => {
     const { client } = await harness();
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "stremio_cancel_download",
+      "stremio_continue_watching",
+      "stremio_discover",
       "stremio_download",
       "stremio_downloads",
+      "stremio_library",
+      "stremio_new_episodes",
       "stremio_open",
       "stremio_search",
+      "stremio_series_progress",
       "stremio_status",
       "stremio_streams",
+      "stremio_upcoming_episodes",
+      "stremio_watch_stats",
     ]);
     for (const tool of tools) {
       expect(tool.title, tool.name).toBeTruthy();
@@ -132,10 +139,17 @@ describe("the tool list", () => {
     }
     const readOnly = tools.filter((tool) => tool.annotations?.readOnlyHint).map((t) => t.name);
     expect(readOnly.sort()).toEqual([
+      "stremio_continue_watching",
+      "stremio_discover",
       "stremio_downloads",
+      "stremio_library",
+      "stremio_new_episodes",
       "stremio_search",
+      "stremio_series_progress",
       "stremio_status",
       "stremio_streams",
+      "stremio_upcoming_episodes",
+      "stremio_watch_stats",
     ]);
   });
 });
